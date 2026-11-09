@@ -4,7 +4,6 @@
 
 <h1 align="center">Open Download Manager</h1>
 
-[![Test CI](https://github.com/albilu/open-download-manager/actions/workflows/test-ci.yml/badge.svg)](https://github.com/albilu/open-download-manager/actions/workflows/test-ci.yml)
 [![Release CI](https://github.com/albilu/open-download-manager/actions/workflows/release-ci.yml/badge.svg)](https://github.com/albilu/open-download-manager/actions/workflows/release-ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/albilu/open-download-manager)](https://github.com/albilu/open-download-manager/releases)
 [![Downloads](https://img.shields.io/github/downloads/fossential/open-download-manager/total)](https://github.com/fossential/open-download-manager/releases)
