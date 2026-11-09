@@ -21,6 +21,8 @@ Open Download Manager (ODM) combines proven engines — aria2, yt-dlp, and HTTra
 
 ![ODM main window](docs/wiki/images/screenshot.png)
 
+Browse [docs/wiki/images](docs/wiki/images/) for more application screenshots.
+
 ## Features
 
 - Multi-connection HTTP, HTTPS, and FTP downloads
