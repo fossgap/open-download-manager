@@ -39,9 +39,9 @@ class YtDlpSocksRoutingTest {
             String url = "http://media.odm.invalid/clip.mp4";
             YtDlpSettings settings = settings("socks5h://user:secret@127.0.0.1:" + proxy.port());
             settings.setOutputTemplate("clip.mp4");
-            try (var outputNames = MediaOutputNames.prepare(settings, directory, true)) {
+            try (var plugins = YtDlpPlugins.prepare()) {
                 var command = client.buildDownloadCommand(url, settings, directory);
-                outputNames.applyTo(command);
+                plugins.applyToDownload(command, settings, directory, true);
                 command.removeLast();
                 Path info = Files.writeString(directory.resolve("info.json"),
                         "{\"id\":\"clip\",\"title\":\"clip\",\"url\":\"" + url

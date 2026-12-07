@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -87,6 +88,65 @@ class YtDlpIntegrationTest {
         if (mediaServer != null) {
             mediaServer.close();
         }
+    }
+
+    @Test
+    void duplicateHtml5PlayersPreviewAndDownloadAsOneVideo() throws Exception {
+        mediaServer.servePlaylist("""
+                <video hidden poster="/poster.jpg"><source src="/clip.mp4" type="video/mp4" label="HD"></video>
+                <video><source src="/clip.mp4" type="video/mp4" label="HD"></video>
+                """);
+        String page = mediaServer.playlistUrl();
+        var settings = new YtDlpSettings();
+        var preview = client.previewMedia(page, settings).get(20, TimeUnit.SECONDS);
+        assertFalse(preview.isPlaylist());
+        assertTrue(preview.getUrl().endsWith("/clip.mp4"));
+
+        var reserved = new ArrayList<String>();
+        client.download(page, settings, downloadDir, null, "duplicate-players", false, reserved::addAll)
+                .get(30, TimeUnit.SECONDS);
+        try (var files = Files.list(downloadDir)) {
+            assertEquals(1, reserved.size());
+            assertEquals(reserved, files.map(path -> path.getFileName().toString()).toList());
+        }
+        var transfers = mediaServer.drainMediaTransfers();
+        assertEquals(1, transfers.size());
+        assertEquals("/clip.mp4", transfers.getFirst().getPath());
+        assertEquals(page, transfers.getFirst().getHeader("Referer"));
+    }
+
+    @Test
+    void playlistSelectionUsesDistinctHtml5PlayersInPageOrder() throws Exception {
+        mediaServer.servePlaylist("""
+                <video src="/clip.mp4?v=first"></video>
+                <video src="/clip.mp4?v=first"></video>
+                <video src="/clip.mp4?v=second"></video>
+                <video src="/clip.mp4?v=first"></video>
+                """);
+        String page = mediaServer.playlistUrl();
+        var settings = new YtDlpSettings();
+        var entries = client.previewMedia(page, settings).get(20, TimeUnit.SECONDS).getEntries();
+        assertEquals(List.of("playlist-1", "playlist-3"), entries.stream()
+                .map(YtDlpClient.PlaylistEntry::getId).toList());
+        client.download(page, settings, downloadDir, null).get(30, TimeUnit.SECONDS);
+        assertEquals(List.of("/clip.mp4?v=first", "/clip.mp4?v=second"), mediaServer.drainMediaTransfers().stream()
+                .map(request -> request.getPath()).toList());
+        settings.setPlaylistItemSpec(String.valueOf(entries.get(1).getIndex()));
+        client.download(page, settings, downloadDir.resolve("selection"), null).get(30, TimeUnit.SECONDS);
+        assertEquals(List.of("/clip.mp4?v=second"), mediaServer.drainMediaTransfers().stream()
+                .map(request -> request.getPath()).toList());
+    }
+
+    @Test
+    void playersWithDifferentFormatsOrSubtitlesRemainSelectable() throws Exception {
+        mediaServer.servePlaylist("""
+                <video><source src="/sd.mp4"><source src="/first-hd.mp4"></video>
+                <video><source src="/sd.mp4"><source src="/second-hd.mp4"></video>
+                <video><source src="/sd.mp4"><source src="/first-hd.mp4"><track src="/en.vtt" srclang="en"></video>
+                """);
+        var preview = client.previewMedia(mediaServer.playlistUrl(), new YtDlpSettings())
+                .get(20, TimeUnit.SECONDS);
+        assertEquals(3, preview.getEntries().size());
     }
 
     @Test

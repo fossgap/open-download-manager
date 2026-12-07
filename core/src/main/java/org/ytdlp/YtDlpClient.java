@@ -618,7 +618,7 @@ public class YtDlpClient {
                         proxyAddress, false);
 
                 network.applyTo(command);
-                String output = runMetadataCommand(command, processId, launch);
+                String output = runMetadataCommand(command, launch);
                 String jsonLine = null;
                 for (String line : output.lines().toList()) {
                     // yt-dlp prints WARNING/ERROR lines ahead of the JSON
@@ -669,7 +669,7 @@ public class YtDlpClient {
                 List<String> command = buildMetadataCommand(url, prepared.settings(),
                         proxyAddress, true);
                 network.applyTo(command);
-                String output = runMetadataCommand(command, processId, launch);
+                String output = runMetadataCommand(command, launch);
                 String jsonLine = output.lines()
                         .filter(line -> line.trim().startsWith("{"))
                         .findFirst()
@@ -736,7 +736,7 @@ public class YtDlpClient {
                         "--cookies", jar.toString(), "--skip-download");
                 addProxy(command, configuredProxy(settings));
                 command.add(url);
-                try { runMetadataCommand(command, processId, launch); }
+                try { runMetadataCommand(command, launch); }
                 catch (MediaExtractionException failedPage) {
                     // yt-dlp saves the cookie jar even if this page has no extractor.
                 }
@@ -790,7 +790,7 @@ public class YtDlpClient {
                 List<String> command = buildFormatsCommand(url, prepared.settings(), proxyAddress);
 
                 network.applyTo(command);
-                List<String> lines = runMetadataCommand(command, processId, launch).lines().toList();
+                List<String> lines = runMetadataCommand(command, launch).lines().toList();
 
                 // Parse formats from JSON or text output
                 List<VideoFormat> formats = new ArrayList<>();
@@ -927,24 +927,26 @@ public class YtDlpClient {
     }
 
     /** Runs a short-lived metadata command with strict ownership, size and time bounds. */
-    private String runMetadataCommand(List<String> command, String processId,
+    private String runMetadataCommand(List<String> command,
             ExternalProcessRegistry.LaunchReservation launch) throws Exception {
-        return runMetadataCommand(command, processId, launch, null, false);
+        try (var plugins = YtDlpPlugins.prepare()) {
+            plugins.applyTo(command);
+            return runMetadataCommand(command, launch, null);
+        } finally {
+            launch.unregister();
+        }
     }
 
-    private String runMetadataCommand(List<String> command, String processId,
-            ExternalProcessRegistry.LaunchReservation launch, Path directory,
-            boolean retainReservation) throws Exception {
+    private String runMetadataCommand(List<String> command,
+            ExternalProcessRegistry.LaunchReservation launch, Path directory) throws Exception {
         ProcessBuilder pb = org.manager.tools.NetworkProcessPolicy.prepare(new ProcessBuilder(command));
         pb.redirectErrorStream(true);
         if (directory != null) {
             pb.directory(directory.toFile());
         }
-        ExternalProcessRegistry.Registration registration = null;
+        var registration = launch.start(pb);
         try {
-            registration = launch.start(pb);
             Process process = registration.process();
-            var metadataProcess = registration;
             StringBuilder output = new StringBuilder();
             java.util.concurrent.atomic.AtomicReference<Throwable> readFailure =
                     new java.util.concurrent.atomic.AtomicReference<>();
@@ -962,14 +964,14 @@ public class YtDlpClient {
                     }
                 } catch (Throwable e) {
                     readFailure.set(e);
-                    metadataProcess.stopForFailure(1);
+                    registration.stopForFailure(1);
                 }
             }, "yt-dlp-metadata-reader");
             reader.setDaemon(true);
             reader.start();
 
             if (!process.waitFor(metadataTimeout.toMillis(), TimeUnit.MILLISECONDS)) {
-                metadataProcess.stopForFailure(1);
+                registration.stopForFailure(1);
                 if (launch.isCancelled()) { throw new CancellationException(); }
                 throw new MediaExtractionException("yt-dlp metadata request timed out after "
                         + metadataTimeout.toSeconds() + " seconds");
@@ -988,14 +990,8 @@ public class YtDlpClient {
             }
             return output.toString();
         } finally {
-            if (retainReservation) {
-                if (registration != null && registration.process().isAlive()) {
-                    registration.terminate(1);
-                }
-            } else if (registration != null) {
-                registration.unregister();
-            } else {
-                launch.unregister();
+            if (registration.process().isAlive()) {
+                registration.terminate(1);
             }
         }
     }
@@ -1049,11 +1045,11 @@ public class YtDlpClient {
             MediaDownloadArchive archive = null;
             try (var prepared = MediaRequestContext.prepare(settings);
                     var network = RoutedMediaTools.prepare(configuredProxy(prepared.settings()));
-                    var outputNames = MediaOutputNames.prepare(prepared.settings(), outputPath,
-                            outputNamePreparation == null && !overrideOutputs)) {
+                    var plugins = YtDlpPlugins.prepare()) {
                 // Build command
                 List<String> command = buildDownloadCommand(url, prepared.settings(), outputPath, overrideOutputs);
-                outputNames.applyTo(command);
+                plugins.applyToDownload(command, prepared.settings(), outputPath,
+                        outputNamePreparation == null && !overrideOutputs);
                 if (settings.isUseDownloadArchive()) {
                     archive = new MediaDownloadArchive(archiveDatabase);
                     command.addAll(command.size() - 1, List.of("--download-archive", archive.path().toString(),
@@ -1073,7 +1069,7 @@ public class YtDlpClient {
                     List<String> probe = new ArrayList<>(command);
                     probe.addAll(probe.size() - 1, List.of("--simulate", "--print",
                             "video:|odmname|%(filename)j"));
-                    String metadata = runMetadataCommand(probe, processId, launch, outputPath, true);
+                    String metadata = runMetadataCommand(probe, launch, outputPath);
                     List<String> names = new ArrayList<>();
                     for (String line : metadata.lines().toList()) {
                         if (line.startsWith("|odmname|")) {
@@ -1089,7 +1085,7 @@ public class YtDlpClient {
                     prepared.settings().setOutputTemplate(settings.getOutputTemplate());
                     prepared.settings().setOutputNameCounter(settings.getOutputNameCounter());
                     prepared.settings().setReservedOutputNames(settings.getReservedOutputNames());
-                    outputNames.update(prepared.settings(), outputPath);
+                    plugins.updateOutputNames(prepared.settings(), outputPath, false);
                     command.set(command.indexOf("-o") + 1, outputTemplate(prepared.settings()));
                     command.add(command.size() - 1, "--no-overwrites");
                 }
@@ -1232,11 +1228,13 @@ public class YtDlpClient {
         return CompletableFuture.runAsync(() -> {
             ExternalProcessRegistry.Registration registration = null;
             try (var prepared = MediaRequestContext.prepare(settings);
-                    var network = RoutedMediaTools.prepare(configuredProxy(prepared.settings()))) {
+                    var network = RoutedMediaTools.prepare(configuredProxy(prepared.settings()));
+                    var plugins = YtDlpPlugins.prepare()) {
                 if (outputDirectory != null) {
                     Files.createDirectories(outputDirectory);
                 }
                 List<String> command = buildSubtitleCommand(url, prepared.settings(), outputDirectory);
+                plugins.applyTo(command);
                 network.applyTo(command);
                 ProcessBuilder builder = org.manager.tools.NetworkProcessPolicy.prepare(new ProcessBuilder(command))
                         .redirectErrorStream(true)
@@ -1323,7 +1321,7 @@ public class YtDlpClient {
         catch (Exception error) { LOGGER.warn("Could not checkpoint media archive; will retry at process exit", error); }
     }
 
-    /** Base arguments; callers launching a process must also apply a live {@link MediaOutputNames} context. */
+    /** Base arguments; callers launching a process must also apply the download plugins. */
     List<String> buildDownloadCommand(String url, YtDlpSettings settings, Path outputPath) {
         return buildDownloadCommand(url, settings, outputPath, false);
     }

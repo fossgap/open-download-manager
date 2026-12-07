@@ -48,7 +48,7 @@ class YtDlpCertificatePreferenceTest {
         settings.setMaxRetries(1);
         settings.setAria2cMaxTries(1);
         settings.setOption("no-check-certificate", ""); // old per-record options must not override the global choice
-        try (var server = server(); var outputNames = MediaOutputNames.prepare(settings, directory, true)) {
+        try (var server = server(); var plugins = YtDlpPlugins.prepare()) {
             String url = server.url("/video.mp4").newBuilder().host("127.0.0.1").build().toString();
             var client = new YtDlpClient(ToolPaths.ytDlp());
             try {
@@ -57,7 +57,7 @@ class YtDlpCertificatePreferenceTest {
                         "{\"id\":\"video\",\"title\":\"video\",\"url\":\"" + url
                         + "\",\"ext\":\"mp4\",\"extractor\":\"generic\",\"webpage_url\":\"" + url + "\"}");
                 var command = client.buildDownloadCommand(url, settings, directory);
-                outputNames.applyTo(command);
+                plugins.applyToDownload(command, settings, directory, true);
                 command.removeLast();
                 command.add("--load-info-json");
                 command.add(info.toString());

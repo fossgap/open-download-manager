@@ -38,9 +38,9 @@ class RoutedMediaToolsTest {
         settings.setUseAria2c(true);
         settings.setMaxRetries(0);
         try (var tools = RoutedMediaTools.prepare(proxy);
-                var outputNames = MediaOutputNames.prepare(settings, directory, true)) {
+                var plugins = YtDlpPlugins.prepare()) {
             var command = client.buildDownloadCommand(url, settings, directory);
-            outputNames.applyTo(command);
+            plugins.applyToDownload(command, settings, directory, true);
             command.removeLast();
             Path info = Files.writeString(directory.resolve("live.json"),
                     "{\"id\":\"live\",\"title\":\"live\",\"url\":\"" + url

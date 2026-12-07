@@ -6,7 +6,9 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.mockwebserver.Dispatcher;
@@ -49,22 +51,28 @@ final class YtDlpLocalMediaServer implements AutoCloseable {
 
     static YtDlpLocalMediaServer startPlaylist() throws IOException {
         YtDlpLocalMediaServer result = start();
+        result.servePlaylist("""
+                <video src="/first.mp4" controls></video>
+                <video src="/second.mp4" controls></video>
+                """);
+        return result;
+    }
+
+    void servePlaylist(String players) {
         byte[] media = loadFixture();
-        result.server.setDispatcher(new Dispatcher() {
+        server.setDispatcher(new Dispatcher() {
             @Override public MockResponse dispatch(RecordedRequest request) {
                 if (request.getPath().equals("/playlist.html")) {
                     return new MockResponse().setHeader("Content-Type", "text/html").setBody("""
                             <html><head><title>Local playlist</title></head><body>
-                            <video src="/first.mp4" controls></video>
-                            <video src="/second.mp4" controls></video>
+                            %s
                             </body></html>
-                            """);
+                            """.formatted(players));
                 }
                 return new MockResponse().setHeader("Content-Type", "video/mp4")
                         .setBody(new Buffer().write(media));
             }
         });
-        return result;
     }
 
     static YtDlpLocalMediaServer startHls(Path directory) throws Exception {
@@ -137,6 +145,17 @@ final class YtDlpLocalMediaServer implements AutoCloseable {
 
     int requestCount() {
         return server.getRequestCount();
+    }
+
+    List<RecordedRequest> drainMediaTransfers() throws InterruptedException {
+        List<RecordedRequest> transfers = new ArrayList<>();
+        RecordedRequest request;
+        while ((request = server.takeRequest(0, TimeUnit.SECONDS)) != null) {
+            if ("GET".equals(request.getMethod()) && !"/playlist.html".equals(request.getPath())) {
+                transfers.add(request);
+            }
+        }
+        return transfers;
     }
 
     @Override
