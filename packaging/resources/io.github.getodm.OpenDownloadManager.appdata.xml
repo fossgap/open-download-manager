@@ -29,6 +29,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.4" date="2026-12-07">
+      <description>
+        <p>Downloads a video once when a page embeds it in multiple HTML5 players
+        with matching formats and subtitles. Albums still list each distinct video for selection.</p>
+      </description>
+    </release>
     <release version="0.3.3" date="2026-11-02">
       <description>
         <p>Fixes Tor service startup when a previous session left it dormant.
