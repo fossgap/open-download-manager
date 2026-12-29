@@ -128,7 +128,7 @@ class ImportListEngineGtkTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"text", "html", "remote"})
+    @ValueSource(strings = {"text", "clipboard", "html", "remote"})
     void multipleExtensionsSubmitTheirCombinedSelection(String route) throws Exception {
         List<String> urls = List.of("https://files.test/a.MP4?download=1#part",
                 "https://files.test/b.mp4", "https://files.test/c.jpg#image",
@@ -139,6 +139,8 @@ class ImportListEngineGtkTest {
             Path file = directory.resolve("links.txt");
             Files.write(file, urls);
             urls = ImportListDialog.readImportLines(file, ImportLimits.defaults());
+        } else if (route.equals("clipboard")) {
+            urls = ImportListDialog.clipboardUrls(String.join("\n", urls), ImportLimits.defaults());
         } else if (route.equals("html")) {
             Path file = directory.resolve("links.html");
             Files.writeString(file, html);
@@ -162,9 +164,13 @@ class ImportListEngineGtkTest {
         var queued = new CopyOnWriteArrayList<Download>();
         var done = new AtomicBoolean();
         var manager = manager(queued, CompletableFuture.completedFuture(null));
-        var imported = route.equals("text") ? dialog(manager, urls, done)
-                : ImportListDialog.presentHtmlUrls(null, manager, () -> done.set(true),
-                        urls, ImportLimits.defaults(), null);
+        var imported = switch (route) {
+            case "text" -> dialog(manager, urls, done);
+            case "clipboard" -> ImportListDialog.presentUrls(null, manager, () -> done.set(true),
+                    urls, ImportLimits.defaults(), null, "Import from Clipboard");
+            default -> ImportListDialog.presentHtmlUrls(null, manager, () -> done.set(true),
+                    urls, ImportLimits.defaults(), null);
+        };
         GtkBuilder builder = builder(imported);
         Window window = Widgets.require(builder, "import_dialog", Window.class);
         try {

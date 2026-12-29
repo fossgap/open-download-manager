@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -76,6 +77,36 @@ class ImportListDialogTest {
                 () -> ImportListDialog.readImportLines(
                         tooLarge, new ImportLimits(10, 1)));
         assertTrue(sizeFailure.getMessage().contains("1 MiB"));
+    }
+
+    @Test
+    void clipboardImportFindsUniqueLinksInFreeTextAndHandlesMissingText() {
+        var limits = new ImportLimits(2, 1);
+        String magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567";
+        String text = "Download [archive](HTTPS://EXAMPLE.COM/a.zip?token=a%2Bb).\r\n"
+                + "example.com/a.zip?token=a%2Bb and " + magnet + " javascript:bad";
+
+        assertEquals(List.of("https://example.com/a.zip?token=a%2Bb", magnet),
+                ImportListDialog.clipboardUrls(text, limits));
+        assertTrue(ImportListDialog.clipboardUrls(null, limits).isEmpty());
+        assertTrue(ImportListDialog.clipboardUrls("  \n\t", limits).isEmpty());
+        assertTrue(ImportListDialog.clipboardUrls("README.md mailto:user@example.org", limits).isEmpty());
+    }
+
+    @Test
+    void clipboardImportRejectsExcessUrlsAndCountsUtf8Bytes() {
+        var limits = new ImportLimits(1, 1);
+        String url = "https://example.test/1";
+        String text = "Télécharger " + url;
+        int padding = Math.toIntExact(limits.maxSourceBytes()) - text.getBytes(StandardCharsets.UTF_8).length;
+        String atLimit = text + " ".repeat(padding);
+        assertEquals(List.of(url), ImportListDialog.clipboardUrls(atLimit, limits));
+        var sizeFailure = assertThrows(IllegalArgumentException.class,
+                () -> ImportListDialog.clipboardUrls(atLimit + " ", limits));
+        assertTrue(sizeFailure.getMessage().contains("1 MiB"));
+        var countFailure = assertThrows(IllegalArgumentException.class,
+                () -> ImportListDialog.clipboardUrls(url + " https://example.test/2", limits));
+        assertTrue(countFailure.getMessage().contains("1 URL"));
     }
 
     @Test

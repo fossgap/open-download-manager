@@ -1049,6 +1049,10 @@ msgstr "Torrents konnten nicht eingereiht werden. %s"
 msgid "Could not read links from this HTML file: %s"
 msgstr "Links aus dieser HTML-Datei konnten nicht gelesen werden: %s"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:2153
+msgid "Could not read text from the clipboard."
+msgstr "Text aus der Zwischenablage konnte nicht gelesen werden."
+
 #: src/main/java/org/odm/gtk4/HtmlImportExport.java:264
 msgid "Could not read the selected HTML file"
 msgstr "Ausgewählte HTML-Datei konnte nicht gelesen werden"
@@ -1847,6 +1851,11 @@ msgstr "Import-Zielordner"
 msgid "Import download engine"
 msgstr "Download-Engine für Import"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:1624
+#: src/main/java/org/odm/gtk4/MainWindow.java:2160
+msgid "Import from Clipboard"
+msgstr "Aus Zwischenablage importieren"
+
 #: src/main/java/org/odm/gtk4/MainWindow.java:1616
 msgid "Import from HTML File"
 msgstr "Aus HTML-Datei importieren"
@@ -2492,6 +2501,10 @@ msgstr "Keine Einstellungen geändert"
 #: src/main/java/org/odm/gtk4/DownloadProgressGraph.java:72
 msgid "No speed history available"
 msgstr "Kein Geschwindigkeitsverlauf verfügbar"
+
+#: src/main/java/org/odm/gtk4/MainWindow.java:2156
+msgid "No supported URLs found on the clipboard."
+msgstr "Keine unterstützten URLs in der Zwischenablage gefunden."
 
 #: src/main/java/org/odm/gtk4/SettingsDialog.java:946
 msgid "No supported antivirus scanner was found and validated."

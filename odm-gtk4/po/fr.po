@@ -995,6 +995,10 @@ msgstr "Impossible d’ajouter les torrents à la file d’attente. %s"
 msgid "Could not read links from this HTML file: %s"
 msgstr "Impossible de lire les liens de ce fichier HTML : %s"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:2153
+msgid "Could not read text from the clipboard."
+msgstr "Impossible de lire le texte du presse-papiers."
+
 #: src/main/java/org/odm/gtk4/HtmlImportExport.java:264
 msgid "Could not read the selected HTML file"
 msgstr "Impossible de lire le fichier HTML sélectionné"
@@ -1757,6 +1761,11 @@ msgstr "Dossier de destination de l’importation"
 msgid "Import download engine"
 msgstr "Moteur de téléchargement pour l’importation"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:1624
+#: src/main/java/org/odm/gtk4/MainWindow.java:2160
+msgid "Import from Clipboard"
+msgstr "Import depuis le clipboard"
+
 #: src/main/java/org/odm/gtk4/MainWindow.java:1616
 msgid "Import from HTML File"
 msgstr "Importer depuis un fichier HTML"
@@ -2369,6 +2378,10 @@ msgstr "Aucun paramètre modifié"
 #: src/main/java/org/odm/gtk4/DownloadProgressGraph.java:72
 msgid "No speed history available"
 msgstr "Aucun historique de vitesse disponible"
+
+#: src/main/java/org/odm/gtk4/MainWindow.java:2156
+msgid "No supported URLs found on the clipboard."
+msgstr "Aucune URL prise en charge dans le presse-papiers."
 
 #: src/main/java/org/odm/gtk4/SettingsDialog.java:946
 msgid "No supported antivirus scanner was found and validated."

@@ -1621,6 +1621,7 @@ public class MainWindow {
         file.append(I18n.tr("Search Torrents"), "win.search-torrents");
         org.gnome.gio.Menu batch = new org.gnome.gio.Menu();
         batch.append(I18n.tr("Import URL Sequence"), "win.import-sequence");
+        batch.append(I18n.tr("Import from Clipboard"), "win.import-clipboard");
         batch.append(I18n.tr("Import from Text File"), "win.import-file");
         batch.append(I18n.tr("Import from HTML File"), "win.import-html");
         batch.append(I18n.tr("Import Links from Remote"), "win.import-remote-html");
@@ -1713,6 +1714,7 @@ public class MainWindow {
         addAction("scrape", this::onScraperClicked);
         addAction("import-sequence", () -> new ImportSequenceDialog(window, downloadManager,
                 () -> UiThread.marshal(this::refresh), torService).present());
+        addAction("import-clipboard", this::onImportClipboard);
         addAction("import-file", () -> ImportListDialog.chooseAndPresent(window, downloadManager,
                 () -> UiThread.marshal(this::refresh), torService));
         addAction("import-html", this::onImportHtml);
@@ -2134,6 +2136,30 @@ public class MainWindow {
                 ListStoreCells.getString(completionDetailsStore, iter, 2),
                 ListStoreCells.getString(completionDetailsStore, iter,
                         DetailTabsPresenter.ACTION_OUTPUT_COLUMN));
+    }
+
+    private void onImportClipboard() {
+        updateDownloadListStatus();
+        ImportLimits limits = ImportLimits.from(downloadManager.getGlobalSettings());
+        var text = ClipboardUrlPrefill.readText(window);
+        trackActivity(text.thenApplyAsync(content -> ImportListDialog.clipboardUrls(content, limits),
+                backgroundExecutor)).whenComplete((urls, error) -> UiThread.marshal(() -> {
+                    if (finalExitStarted) {
+                        return;
+                    }
+                    if (error != null) {
+                        LOGGER.debug("Clipboard import failed", error);
+                        AccessibilitySupport.status(infoLabel, text.isCompletedExceptionally()
+                                ? I18n.tr("Could not read text from the clipboard.")
+                                : UiErrors.message(error), org.gnome.gtk.AccessibleAnnouncementPriority.HIGH);
+                    } else if (urls.isEmpty()) {
+                        AccessibilitySupport.status(infoLabel, I18n.tr("No supported URLs found on the clipboard."));
+                    } else {
+                        ImportListDialog.presentUrls(window, downloadManager,
+                                () -> UiThread.marshal(this::refresh), urls, limits, torService,
+                                I18n.tr("Import from Clipboard"));
+                    }
+                }));
     }
 
     /** Imports links found in a local HTML file. */

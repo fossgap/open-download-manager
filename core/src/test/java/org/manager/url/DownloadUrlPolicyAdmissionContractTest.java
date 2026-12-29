@@ -304,6 +304,16 @@ class DownloadUrlPolicyAdmissionContractTest {
     }
 
     @Test
+    void extractionLimitCountsOnlyDistinctValidCandidates() {
+        String text = "example.com/a.zip https://EXAMPLE.com/a.zip javascript:bad "
+                + "ftp://files.test/b.iso https://files.test/c.pdf";
+
+        assertEquals(List.of(URI.create("https://example.com/a.zip"), URI.create("ftp://files.test/b.iso")),
+                DownloadUrlPolicy.extract(text, 2).stream().map(DownloadUrlPolicy.ValidatedSource::uri).toList());
+        assertTrue(DownloadUrlPolicy.extract(text, 0).isEmpty());
+    }
+
+    @Test
     @DisplayName("every extracted candidate passes the central validator")
     void everyExtractedCandidatePassesCentralValidation() {
         String text = "https://example.com/a.zip file:///tmp/b.meta4 "

@@ -1,6 +1,7 @@
 package org.odm.gtk4;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -42,12 +43,11 @@ import org.gnome.pango.EllipsizeMode;
 import org.javagi.gobject.types.Types;
 import org.manager.download.Download;
 import org.manager.download.DownloadManager;
+import org.manager.url.DownloadUrlPolicy;
 
 /**
- * Import-from-text-file dialog — 1:1 GTK4 port of import-list.glade. Loads a
- * URL list into the url treeview (mark toggle + extension column), filters by
- * extension, and queues the marked downloads with the Options-tab settings.
- * The old dialog's execution path was a TODO shell; this one executes.
+ * Reviews URLs from text files, the clipboard or HTML, filters by extension,
+ * and queues the marked downloads with the Options-tab settings.
  */
 public class ImportListDialog {
 
@@ -226,13 +226,19 @@ public class ImportListDialog {
         });
     }
 
-    /** Presents the same selectable list and Options tab for extracted HTML links. */
     static ImportListDialog presentHtmlUrls(Window parent, DownloadManager downloadManager,
             Runnable onImportDone, List<String> urls, ImportLimits limits,
             org.tor.TorService torService) {
+        return presentUrls(parent, downloadManager, onImportDone, urls, limits, torService,
+                I18n.tr("Import Links from HTML"));
+    }
+
+    static ImportListDialog presentUrls(Window parent, DownloadManager downloadManager,
+            Runnable onImportDone, List<String> urls, ImportLimits limits,
+            org.tor.TorService torService, String title) {
         var imported = new ImportListDialog(parent, downloadManager, onImportDone,
                 urls != null ? urls : List.of(), limits, torService);
-        imported.dialog.setTitle(I18n.tr("Import Links from HTML"));
+        imported.dialog.setTitle(title);
         imported.present();
         return imported;
     }
@@ -291,24 +297,42 @@ public class ImportListDialog {
             try (java.io.InputStream input = Files.newInputStream(path)) {
                 bytes = input.readNBytes(Math.toIntExact(effective.maxSourceBytes()) + 1);
             }
-            if (bytes.length > effective.maxSourceBytes()) {
-                throw new IllegalArgumentException(I18n.format("URL list exceeds the configured %d MiB limit",
-                        effective.maxSourceSizeMiB()));
-            }
-            try (java.util.stream.Stream<String> stream = new String(bytes,
-                    java.nio.charset.StandardCharsets.UTF_8).lines()) {
-                List<String> lines = stream.map(String::trim)
-                        .filter(line -> !line.isEmpty() && !line.startsWith("#"))
-                        .limit(effective.maxUrls() + 1L)
-                        .toList();
-                if (lines.size() > effective.maxUrls()) {
-                    throw new IllegalArgumentException(I18n.format("URL list exceeds the configured %d URL limit",
-                            effective.maxUrls()));
-                }
-                return lines;
-            }
+            checkSourceSize(bytes.length, effective);
+            List<String> lines = new String(bytes, StandardCharsets.UTF_8).lines()
+                    .map(String::trim)
+                    .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                    .limit(effective.maxUrls() + 1L)
+                    .toList();
+            checkUrlCount(lines.size(), effective);
+            return lines;
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static List<String> clipboardUrls(String text, ImportLimits limits) {
+        if (text == null) {
+            return List.of();
+        }
+        // Reject obviously oversized text before allocating a UTF-8 copy.
+        checkSourceSize(text.length(), limits);
+        checkSourceSize(text.getBytes(StandardCharsets.UTF_8).length, limits);
+        var sources = DownloadUrlPolicy.extract(text, limits.maxUrls() + 1);
+        checkUrlCount(sources.size(), limits);
+        return sources.stream().map(source -> source.uri().toString()).toList();
+    }
+
+    private static void checkSourceSize(int size, ImportLimits limits) {
+        if (size > limits.maxSourceBytes()) {
+            throw new IllegalArgumentException(I18n.format("URL list exceeds the configured %d MiB limit",
+                    limits.maxSourceSizeMiB()));
+        }
+    }
+
+    private static void checkUrlCount(int count, ImportLimits limits) {
+        if (count > limits.maxUrls()) {
+            throw new IllegalArgumentException(I18n.format("URL list exceeds the configured %d URL limit",
+                    limits.maxUrls()));
         }
     }
 

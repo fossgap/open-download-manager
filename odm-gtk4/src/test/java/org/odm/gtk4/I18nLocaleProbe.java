@@ -29,6 +29,8 @@ public final class I18nLocaleProbe {
                     "Conservar formatos originales", "元の形式を保持", "Preservar formatos originais", "保留原始格式")),
             Map.entry("High", List.of("Haute", "Hoch", "Alta", "高", "Alta", "高")),
             Map.entry("Copy URLs", List.of("Copier les URL", "URLs kopieren", "Copiar URL", "URL をコピー", "Copiar URLs", "复制 URL")),
+            Map.entry("Import from Clipboard", List.of("Import depuis le clipboard", "Aus Zwischenablage importieren",
+                    "Importar desde el portapapeles", "クリップボードからインポート", "Importar da área de transferência", "从剪贴板导入")),
             Map.entry("2 URLs copied", List.of("2 URL copiées", "2 URLs kopiert", "2 URL copiadas", "2 件の URL をコピーしました", "2 URLs copiados", "已复制 2 个 URL")),
             Map.entry("Open Download Manager - Settings", List.of("Open Download Manager - Paramètres", "Open Download Manager - Einstellungen",
                     "Open Download Manager - Configuración", "Open Download Manager - 設定", "Open Download Manager - Definições", "Open Download Manager - 设置")),
@@ -76,6 +78,7 @@ public final class I18nLocaleProbe {
         equal("High", FileTreeSupport.normalizePriority(text(language, "High")));
         var copy = new DownloadLinkCopy(List.of("https://example.test/1", "https://example.test/2"));
         equal(text(language, "Copy URLs"), copy.label());
+        equal(text(language, "Import from Clipboard"), I18n.tr("Import from Clipboard"));
         equal(text(language, "2 URLs copied"), copy.confirmation());
 
         Class.forName("org.gnome.glib.GLib");

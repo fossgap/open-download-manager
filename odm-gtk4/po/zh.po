@@ -1030,6 +1030,10 @@ msgstr "无法将种子加入队列。%s"
 msgid "Could not read links from this HTML file: %s"
 msgstr "无法读取此 HTML 文件中的链接：%s"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:2153
+msgid "Could not read text from the clipboard."
+msgstr "无法读取剪贴板中的文本。"
+
 #: src/main/java/org/odm/gtk4/HtmlImportExport.java:264
 msgid "Could not read the selected HTML file"
 msgstr "无法读取所选 HTML 文件"
@@ -1826,6 +1830,11 @@ msgstr "导入目标文件夹"
 msgid "Import download engine"
 msgstr "导入使用的下载引擎"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:1624
+#: src/main/java/org/odm/gtk4/MainWindow.java:2160
+msgid "Import from Clipboard"
+msgstr "从剪贴板导入"
+
 #: src/main/java/org/odm/gtk4/MainWindow.java:1616
 msgid "Import from HTML File"
 msgstr "从 HTML 文件导入"
@@ -2468,6 +2477,10 @@ msgstr "未更改设置"
 #: src/main/java/org/odm/gtk4/DownloadProgressGraph.java:72
 msgid "No speed history available"
 msgstr "无可用速度历史"
+
+#: src/main/java/org/odm/gtk4/MainWindow.java:2156
+msgid "No supported URLs found on the clipboard."
+msgstr "剪贴板中未找到支持的 URL。"
 
 #: src/main/java/org/odm/gtk4/SettingsDialog.java:946
 msgid "No supported antivirus scanner was found and validated."

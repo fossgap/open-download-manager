@@ -97,7 +97,12 @@ public final class DownloadUrlPolicy {
      * @return Validated sources found in the text, in encounter order without duplicates
      */
     public static List<ValidatedSource> extract(String text) {
-        if (text == null || text.isBlank()) {
+        return extract(text, Integer.MAX_VALUE);
+    }
+
+    /** Stops scanning after the first {@code limit} distinct, valid sources. */
+    public static List<ValidatedSource> extract(String text, int limit) {
+        if (limit <= 0 || text == null || text.isBlank()) {
             return new ArrayList<>();
         }
 
@@ -105,7 +110,7 @@ public final class DownloadUrlPolicy {
         Set<String> seen = new HashSet<>();
 
         int cursor = 0;
-        while (cursor < text.length()) {
+        while (cursor < text.length() && urls.size() < limit) {
             while (cursor < text.length() && isTokenBoundary(text.charAt(cursor))) {
                 cursor++;
             }
@@ -117,13 +122,14 @@ public final class DownloadUrlPolicy {
             while (cursor < text.length() && !isTokenBoundary(text.charAt(cursor))) {
                 cursor++;
             }
-            inspectToken(text.substring(tokenStart, cursor), urls, seen);
+            inspectToken(text.substring(tokenStart, cursor), urls, seen, limit);
         }
 
         return urls;
     }
 
-    private static void inspectToken(String token, List<ValidatedSource> urls, Set<String> seen) {
+    private static void inspectToken(String token, List<ValidatedSource> urls, Set<String> seen,
+            int limit) {
         String wholeCandidate = unwrapBareCandidate(token);
         if (addIfValid(wholeCandidate, urls, seen)) {
             return;
@@ -136,7 +142,7 @@ public final class DownloadUrlPolicy {
 
         Matcher schemeMatcher = SUPPORTED_SCHEME_START.matcher(token);
         boolean containedSupportedScheme = false;
-        while (schemeMatcher.find()) {
+        while (urls.size() < limit && schemeMatcher.find()) {
             containedSupportedScheme = true;
             String candidate = trimTrailingDelimiters(token.substring(schemeMatcher.start()));
             addIfValid(candidate, urls, seen);

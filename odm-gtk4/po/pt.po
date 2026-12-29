@@ -1049,6 +1049,10 @@ msgstr "Não foi possível colocar os torrents em fila. %s"
 msgid "Could not read links from this HTML file: %s"
 msgstr "Não foi possível ler as ligações deste ficheiro HTML: %s"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:2153
+msgid "Could not read text from the clipboard."
+msgstr "Não foi possível ler o texto da área de transferência."
+
 #: src/main/java/org/odm/gtk4/HtmlImportExport.java:264
 msgid "Could not read the selected HTML file"
 msgstr "Não foi possível ler o ficheiro HTML selecionado"
@@ -1847,6 +1851,11 @@ msgstr "Pasta de destino da importação"
 msgid "Import download engine"
 msgstr "Motor de transferência para importação"
 
+#: src/main/java/org/odm/gtk4/MainWindow.java:1624
+#: src/main/java/org/odm/gtk4/MainWindow.java:2160
+msgid "Import from Clipboard"
+msgstr "Importar da área de transferência"
+
 #: src/main/java/org/odm/gtk4/MainWindow.java:1616
 msgid "Import from HTML File"
 msgstr "Importar de ficheiro HTML"
@@ -2492,6 +2501,10 @@ msgstr "Nenhuma definição alterada"
 #: src/main/java/org/odm/gtk4/DownloadProgressGraph.java:72
 msgid "No speed history available"
 msgstr "Sem histórico de velocidade disponível"
+
+#: src/main/java/org/odm/gtk4/MainWindow.java:2156
+msgid "No supported URLs found on the clipboard."
+msgstr "Não foram encontrados URLs suportados na área de transferência."
 
 #: src/main/java/org/odm/gtk4/SettingsDialog.java:946
 msgid "No supported antivirus scanner was found and validated."
