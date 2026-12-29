@@ -29,6 +29,13 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.5" date="2026-12-29">
+      <description>
+        <p>Import links from copied text with File → Batch Process → Import from Clipboard.
+        Review the links, filter by file extension and choose which downloads to start.
+        Duplicate links appear only once. Clipboard monitoring can stay off.</p>
+      </description>
+    </release>
     <release version="0.3.4" date="2026-12-07">
       <description>
         <p>Downloads a video once when a page embeds it in multiple HTML5 players
